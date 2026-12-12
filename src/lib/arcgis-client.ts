@@ -1,4 +1,5 @@
-import { CLEMIS_LAYER, COUNTY_QUERY_GEOMETRY, DETROIT_LAYER, type RemoteSource, type Incident, type IncidentResponse } from './crime';
+import { selectedCategories } from '../../public/category-filter.mjs';
+import { CLEMIS_LAYER, DETROIT_LAYER, type RemoteSource, type Incident, type IncidentResponse } from './crime';
 import { isHomicideCategory, standardCategoryName, standardCategoryTerms, STANDARD_OFFENSES } from './offense-taxonomy.mjs';
 import { fetchJSONResponse } from './http';
 
@@ -19,7 +20,7 @@ function dateWhere(days: number, field: string, now: number) {
 
 async function query(source: RemoteSource, params: URLSearchParams, signal: AbortSignal): Promise<ArcResponse> {
   const layer = source === 'clemis' ? CLEMIS_LAYER : DETROIT_LAYER;
-  // POST keeps the county polygon out of the URL. ArcGIS Online permits browser CORS requests.
+  // ArcGIS Online permits browser CORS requests to the public agency feeds.
   const response = await fetchJSONResponse(`${layer}/query`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -35,8 +36,8 @@ async function query(source: RemoteSource, params: URLSearchParams, signal: Abor
 function baseQuery(source: RemoteSource, where: string) {
   const params = new URLSearchParams({ where, f: 'json' });
   if (source === 'clemis') {
-    params.set('geometry', COUNTY_QUERY_GEOMETRY);
-    params.set('geometryType', 'esriGeometryPolygon');
+    params.set('geometry', '-90.5,41.6,-82.1,48.4');
+    params.set('geometryType', 'esriGeometryEnvelope');
     params.set('inSR', '4326');
     params.set('spatialRel', 'esriSpatialRelIntersects');
   }
@@ -73,22 +74,8 @@ export async function fetchIncidentYears(source: RemoteSource, signal: AbortSign
     .filter((value) => Number.isInteger(value) && value >= 1900))].sort((a, b) => b - a);
 }
 
-export async function fetchIncidents(source: RemoteSource, period: string, category: string, search: string, offset: number, signal: AbortSignal, knownTotal?: number | null, includeUnmapped = true, now = Date.now()): Promise<IncidentResponse> {
-  const currentYear = new Date().getUTCFullYear();
-  const field = source === 'clemis' ? 'FROM_DATE' : 'incident_occurred_at';
-  let where: string;
-  if (period === 'all') where = '1=1';
-  else if (period === '24h') where = dateWhere(1, field, now);
-  else if (period === '7d') where = dateWhere(7, field, now);
-  else if (period === '30d') where = dateWhere(30, field, now);
-  else if (/^\d{4}$/.test(period) && Number(period) >= 1900 && Number(period) <= currentYear) {
-    if (source === 'clemis' && Number(period) < 2026) {
-      return { incidents: [], total: 0, offset, limit: 1000, nextOffset: offset, fetchedAt: new Date().toISOString() };
-    }
-    where = source === 'clemis'
-      ? `FROM_DATE >= TIMESTAMP '${period}-01-01 00:00:00' AND FROM_DATE < TIMESTAMP '${Number(period) + 1}-01-01 00:00:00'`
-      : `incident_year = ${Number(period)}`;
-  } else throw new Error('Invalid time period');
+function offenseWhere(source: RemoteSource, category: string) {
+  let where = '';
   if (category) {
     if (category.length > 120 || /[\x00-\x1f]/.test(category)) throw new Error('Invalid crime category');
     const standardName = standardCategoryName(category);
@@ -112,6 +99,27 @@ export async function fetchIncidents(source: RemoteSource, period: string, categ
       where += ` AND ${source === 'clemis' ? 'CRIME_DESC' : 'offense_category'} = '${category.replaceAll("'", "''")}'`;
     }
   }
+  return where.slice(5);
+}
+
+export async function fetchIncidents(source: RemoteSource, period: string, category: string, search: string, offset: number, signal: AbortSignal, knownTotal?: number | null, includeUnmapped = true, now = Date.now()): Promise<IncidentResponse> {
+  const currentYear = new Date().getUTCFullYear();
+  const field = source === 'clemis' ? 'FROM_DATE' : 'incident_occurred_at';
+  let where: string;
+  if (period === 'all') where = '1=1';
+  else if (period === '24h') where = dateWhere(1, field, now);
+  else if (period === '7d') where = dateWhere(7, field, now);
+  else if (period === '30d') where = dateWhere(30, field, now);
+  else if (/^\d{4}$/.test(period) && Number(period) >= 1900 && Number(period) <= currentYear) {
+    if (source === 'clemis' && Number(period) < 2026) {
+      return { incidents: [], total: 0, offset, limit: 1000, nextOffset: offset, fetchedAt: new Date().toISOString() };
+    }
+    where = source === 'clemis'
+      ? `FROM_DATE >= TIMESTAMP '${period}-01-01 00:00:00' AND FROM_DATE < TIMESTAMP '${Number(period) + 1}-01-01 00:00:00'`
+      : `incident_year = ${Number(period)}`;
+  } else throw new Error('Invalid time period');
+  const offenses = selectedCategories(category);
+  if (offenses.length) where += ' AND (' + offenses.map((offense) => offenseWhere(source, offense)).join(' OR ') + ')';
   const term = search.trim();
   if (term) {
     if (term.length > 120 || /[\x00-\x1f]/.test(term)) throw new Error('Invalid search term');
@@ -145,7 +153,7 @@ export async function fetchIncidents(source: RemoteSource, period: string, categ
     const longitude = x == null || x === '' ? NaN : Number(x);
     const latitude = y == null || y === '' ? NaN : Number(y);
     const validPoint = Number.isFinite(longitude) && Number.isFinite(latitude)
-      && longitude >= -85 && longitude <= -81 && latitude >= 41 && latitude <= 44;
+      && longitude >= -90.5 && longitude <= -82.1 && latitude >= 41.6 && latitude <= 48.4;
     if (!validPoint && !includeUnmapped) return [];
     return [{
       id: `${source}-${String(source === 'clemis' ? a.OBJECTID ?? '' : a.ESRI_OID ?? '')}`,
@@ -165,10 +173,10 @@ export async function fetchIncidents(source: RemoteSource, period: string, categ
     offset, limit, nextOffset: offset + (data.features?.length ?? 0), fetchedAt: new Date(now).toISOString() };
 }
 
-export async function fetchAllHomicideIncidents(source: RemoteSource, period: string, category: string, search: string, signal: AbortSignal, onProgress?: (data: IncidentResponse) => void): Promise<IncidentResponse> {
+export async function fetchIncidentResults(source: RemoteSource, period: string, category: string, search: string, signal: AbortSignal, onProgress?: (data: IncidentResponse) => void): Promise<IncidentResponse> {
   const now = Date.now();
-  if (!isHomicideCategory(category)) return fetchIncidents(source, period, category, search, 0, signal, undefined, true, now);
   let page = await fetchIncidents(source, period, category, search, 0, signal, undefined, true, now);
+  if (period !== '7d' && period !== '24h' && !isHomicideCategory(category)) return page;
   let combined = page;
   onProgress?.(combined);
   while (!signal.aborted && (page.total === null ? page.nextOffset - page.offset === page.limit : page.nextOffset < page.total)) {

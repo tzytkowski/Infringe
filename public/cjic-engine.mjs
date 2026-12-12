@@ -1,3 +1,4 @@
+import { selectedCategories } from './category-filter.mjs';
 export function prepareChunk(source, year, data) {
   const columns = Object.fromEntries(data.fields.map((name, index) => [name, index]));
   const values = Uint32Array.from(data.values);
@@ -75,15 +76,17 @@ export function queryCJIC(manifest, chunks, filters) {
 
   available.forEach((chunk, chunkIndex) => {
     const matchingValues = term ? chunk.dictionaries.map((dictionary) => Uint8Array.from(dictionary.map((entry) => entry.toLowerCase().includes(term) ? 1 : 0))) : null;
-    const standardCategory = category === 'group:homicide' ? 'Homicide' : category.startsWith('standard:') ? category.slice('standard:'.length) : '';
+    const offenses = selectedCategories(category);
     const offenseDictionary = chunk.dictionaries[chunk.columns.MICR_OFFENSE];
-    const categoryIndex = category && !standardCategory ? offenseDictionary.indexOf(category) : -1;
-    const standardValues = standardCategory ? Uint8Array.from(offenseDictionary.map((offense) => standardizeOffense(offense) === standardCategory ? 1 : 0)) : null;
-    if (category && !standardCategory && categoryIndex < 0) return;
+    const matchingOffenses = Uint8Array.from(offenseDictionary.map((offense) =>
+      !offenses.length || offenses.some((selected) => {
+        const standard = selected === 'group:homicide' ? 'Homicide' : selected.startsWith('standard:') ? selected.slice(9) : '';
+        return standard ? standardizeOffense(offense) === standard : offense === selected;
+      }) ? 1 : 0));
     for (let row = 0; row < chunk.count; row++) {
       const rowStart = row * chunk.fields.length;
       const offenseIndex = chunk.values[rowStart + chunk.columns.MICR_OFFENSE];
-      if (standardCategory ? !standardValues[offenseIndex] : category && offenseIndex !== categoryIndex) continue;
+      if (!matchingOffenses[offenseIndex]) continue;
       if (filteredByRace && !(chunk.masks[row] & raceMask)) continue;
       if (matchingValues && !matchingValues.some((matches, column) => matches[chunk.values[rowStart + column]])) continue;
       const rawKey = `${value(chunk, row, 'COUNTY_DESCRIPTION')}|${value(chunk, row, 'CITY_DESCRIPTION')}`;

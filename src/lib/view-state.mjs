@@ -1,5 +1,5 @@
 export const DEFAULT_VIEW = {
-  sources: ['detroit'],
+  sources: ['clemis', 'detroit'],
   period: '24h',
   category: '',
   races: [],
@@ -34,10 +34,10 @@ export function parseViewParams(params, allowedSources) {
   return {
     sources,
     period: period === 'all' || isRecentPeriod(period) || /^\d{4}$/.test(period) ? period : 'all',
-    category: (params.get('category') || '').replace(/[\x00-\x1f]/g, '').slice(0, 120),
+    category: (params.get('category') || '').replace(/[\x00-\x1f]/g, '').slice(0, 16000),
     races: (params.get('races') || '').split(',').filter(Boolean),
     search: (params.get('q') || '').slice(0, 120),
-    regionalFocus: ['both', 'oakland', 'macomb'].includes(params.get('focus') || '') ? params.get('focus') : 'both',
+    regionalFocus: ['both', 'oakland', 'macomb', 'michigan'].includes(params.get('focus') || '') ? params.get('focus') : 'both',
     recordSort: ['newest', 'oldest', 'offense-asc', 'offense-desc', 'location-asc', 'location-desc', 'source-asc', 'source-desc'].includes(params.get('sort') || '') ? params.get('sort') : DEFAULT_VIEW.recordSort,
     recordFilterField: ['any', 'offense', 'location', 'source'].includes(field) || field.startsWith('field:') ? field : 'any',
     recordFilter: (params.get('value') || '').slice(0, 1000),

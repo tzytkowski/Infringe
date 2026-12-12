@@ -1,3 +1,4 @@
+import { selectedCategories } from '../../public/category-filter.mjs';
 import { fetchJSONResponse } from './http';
 import { isHomicideOffense, type Incident } from './crime';
 import { dateOnlyMatchesPeriod, dateOnlyValue } from './date-only-period.mjs';
@@ -142,7 +143,8 @@ function timestampMatchesPeriod(value: string, period: string, now: number) {
   return days !== null && timestamp >= now - days * 86_400_000;
 }
 
-function categoryMatches(category: string, description: string, selected: string) {
+function categoryMatches(category: string, description: string, selected: string): boolean {
+  if (selected.startsWith('multi:')) return selectedCategories(selected).some((item) => !item.startsWith('multi:') && categoryMatches(category, description, item));
   const standardized = standardCategoryName(selected);
   if (selected === 'group:homicide') return isHomicideOffense(category) || isHomicideOffense(description);
   if (standardized) return standardizeOffense(category, description) === standardized;

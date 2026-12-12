@@ -1,11 +1,14 @@
 'use client';
 
+import { selectedCategories, encodeCategories } from '../../public/category-filter.mjs';
+
 import dynamic from 'next/dynamic';
+import StatewideDashboard from '@/components/StatewideDashboard';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, ArrowDown, ArrowUpRight, BookmarkPlus, ChevronDown, Crosshair, Database, Download, ExternalLink, Filter, Link2, List, Map as MapIcon, Maximize2, Radio, RefreshCw, Search, ShieldAlert, Trash2, X } from 'lucide-react';
+import { Activity, ArrowLeft, ArrowDown, ArrowUpRight, BookmarkPlus, ChevronDown, Crosshair, Database, Download, ExternalLink, Filter, Link2, List, Map as MapIcon, Maximize2, Radio, RefreshCw, Search, ShieldAlert, Trash2, X } from 'lucide-react';
 import { CJIC_SOURCE, CLEMIS_SOURCE, DATA_SOURCES, isCJIC, isRemoteSource, recordDate, type CJICManifest, type CJICMetric, type CJICResponse, type ComparisonMap, type CrimeSource, type Incident, type IncidentResponse, type RegionalFocus, type RemoteSource } from '@/lib/crime';
 import { recordLocation, recordMatchesValue, recordValues } from '@/lib/record-filter';
-import { fetchAllHomicideIncidents, fetchCategories, fetchIncidents, fetchIncidentYears } from '@/lib/arcgis-client';
+import { fetchIncidentResults, fetchCategories, fetchIncidents, fetchIncidentYears } from '@/lib/arcgis-client';
 import { fetchCJIC, fetchCJICManifest } from '@/lib/cjic-client';
 import { downloadCSV, recordsCSV } from '@/lib/record-export';
 import RecordList from '@/components/RecordList';
@@ -25,7 +28,7 @@ const agencyYears = Array.from({ length: currentYear - 2015 }, (_, index) => cur
 type RemoteState = { data: IncidentResponse | null; loading: boolean; error: string | null };
 type RecordSort = 'newest' | 'oldest' | 'offense-asc' | 'offense-desc' | 'location-asc' | 'location-desc' | 'source-asc' | 'source-desc';
 type FilterView = { sources: CrimeSource[]; period: string; category: string; races: string[]; search: string; regionalFocus: RegionalFocus; recordSort?: RecordSort; recordFilterField?: string; recordFilter?: string };
-type WorkspaceView = 'map' | 'records' | 'insights' | 'compare';
+type WorkspaceView = 'map' | 'records' | 'insights' | 'compare' | 'michigan';
 type SavedView = { id: string; name: string; view: FilterView };
 
 const RECORD_FIELD_LABELS: Record<string, string> = {
@@ -94,7 +97,7 @@ export default function Home() {
   const [comparisonMode, setComparisonMode] = useState(false);
   const [workspaceView, setWorkspaceView] = useState<WorkspaceView>('map');
   const [recordFocusSignal, setRecordFocusSignal] = useState(0);
-  const workspaceScroll = useRef<Record<WorkspaceView, number>>({ map: 0, records: 0, insights: 0, compare: 0 });
+  const workspaceScroll = useRef<Record<WorkspaceView, number>>({ map: 0, records: 0, insights: 0, compare: 0, michigan: 0 });
   const [comparison, setComparison] = useState<ComparisonMap | null>(null);
   const [comparisonScope, setComparisonScope] = useState('all');
   const [recordSort, setRecordSort] = useState<RecordSort>(DEFAULT_VIEW.recordSort as RecordSort);
@@ -191,7 +194,7 @@ export default function Home() {
     const selected = races.length ? [] : sources.filter(isRemoteSource);
     setRemote(Object.fromEntries(selected.map((source) => [source, { data: null, loading: true, error: null }])));
     for (const source of selected) {
-      fetchAllHomicideIncidents(source, period, category, debouncedSearch, controller.signal, (data) => {
+      fetchIncidentResults(source, period, category, debouncedSearch, controller.signal, (data) => {
         if (!controller.signal.aborted) setRemote((state) => ({ ...state, [source]: { data, loading: data.total === null || data.nextOffset < data.total, error: null } }));
       }).then((data) => {
         if (!controller.signal.aborted) setRemote((state) => ({ ...state, [source]: { data, loading: false, error: null } }));
@@ -351,7 +354,7 @@ export default function Home() {
     setRaces(view.races || DEFAULT_VIEW.races);
     setSearch(view.search || DEFAULT_VIEW.search);
     setDebouncedSearch(view.search || DEFAULT_VIEW.search);
-    setRegionalFocus(['both', 'oakland', 'macomb'].includes(view.regionalFocus) ? view.regionalFocus : DEFAULT_VIEW.regionalFocus as RegionalFocus);
+    setRegionalFocus(['both', 'oakland', 'macomb', 'michigan'].includes(view.regionalFocus) ? view.regionalFocus : DEFAULT_VIEW.regionalFocus as RegionalFocus);
     setRecordSort(view.recordSort && allowedSorts.includes(view.recordSort) ? view.recordSort : 'newest');
     setRecordFilterField(view.recordFilterField || 'any');
     setRecordFilter(view.recordFilter || '');
@@ -382,7 +385,7 @@ export default function Home() {
     // Standardized categories are deliberately shared by every source. Keep
     // them selected while switching coverage; raw source labels are not
     // portable and still need to be cleared.
-    if (category && !standardCategoryName(category)) setCategory('');
+    if (category) setCategory(encodeCategories(selectedCategories(category).filter((item) => standardCategoryName(item))));
     if (next.length === 1 && next[0] === 'detroit') setRegionalFocus('both');
     if (!next.some(isCJIC)) setRaces([]);
     if (next.length === 1 && next[0] === 'clemis' && /^\d{4}$/.test(period) && Number(period) !== currentYear) {
@@ -411,15 +414,18 @@ export default function Home() {
       if (comparisonMode) showWorkspace('compare'); else openComparison();
       return;
     }
-    if (view !== 'map') { setComparisonMode(false); setComparison(null); }
+    setComparisonMode(false);
+    setComparison(null);
     showWorkspace(view);
   }
   function selectArea(key: string) { setSelectedId(null); setSelectedAreaKey(key); }
+  const previousWorkspace = useRef<WorkspaceView>('map');
   function openComparison() {
+    previousWorkspace.current = workspaceView;
     showWorkspace('compare');
     setComparisonScope(selectedAreaKey || 'all'); setSelectedId(null); setSelectedAreaKey(null); setComparison(null); setComparisonMode(true); setLegendOpen(true); closeFilters();
   }
-  const activeFilterCount = Number(sources.length !== 1 || sources[0] !== 'detroit') + Number(period !== DEFAULT_VIEW.period) + Number(Boolean(category)) + Number(races.length > 0) + Number(Boolean(debouncedSearch)) + Number(Boolean(recordFilter));
+  const activeFilterCount = Number(sources.length !== DEFAULT_VIEW.sources.length || DEFAULT_VIEW.sources.some((source) => !sources.includes(source as CrimeSource))) + Number(period !== DEFAULT_VIEW.period) + Number(Boolean(category)) + Number(races.length > 0) + Number(Boolean(debouncedSearch)) + Number(Boolean(recordFilter));
   const sourceStatus = (source: CrimeSource) => {
     if (!sources.includes(source)) return '';
     if (!isCJIC(source) && races.length) return 'No race field';
@@ -433,8 +439,8 @@ export default function Home() {
   };
 
   const periodLabel = period === 'all' ? 'All years' : period === '24h' ? 'Past 24 hours' : period === '7d' ? 'Past 7 days' : period === '30d' ? 'Past 30 days' : period;
-  const workspaceTitle = workspaceView === 'records' ? 'Explore the records' : workspaceView === 'insights' ? 'See the bigger picture' : workspaceView === 'compare' ? 'Compare places & years' : comparisonMode ? 'Comparison map' : 'Explore Metro Detroit';
-  const workspaceDescription = workspaceView === 'records' ? 'Select a record to go straight to its location on the map.' : workspaceView === 'insights' ? 'Activity, offenses, and demographics for your selected data.' : workspaceView === 'compare' ? 'Compare two CJIC cohorts with independent place, year, and offense filters.' : 'Public records and local reporting, connected on one map.';
+  const workspaceTitle = workspaceView === 'michigan' ? 'Crime across Michigan' : workspaceView === 'records' ? 'Explore the records' : workspaceView === 'insights' ? 'See the bigger picture' : workspaceView === 'compare' ? 'Compare places & years' : comparisonMode ? 'Comparison map' : 'Explore Metro Detroit';
+  const workspaceDescription = workspaceView === 'michigan' ? 'Official Michigan State Police crime reporting.' : workspaceView === 'records' ? 'Select a record to go straight to its location on the map.' : workspaceView === 'insights' ? 'Activity, offenses, and demographics for your selected data.' : workspaceView === 'compare' ? 'Compare two CJIC cohorts with independent place, year, and offense filters.' : 'Public records and local reporting, connected on one map.';
 
   return <div className={`shell view-${workspaceView} ${comparisonMode ? 'comparing' : ''}`}>
     <a className="skip-link" href="#main-workspace">Skip to workspace</a>
@@ -446,16 +452,24 @@ export default function Home() {
 
     {notice && <div className="app-notice" role="status">{notice}<button type="button" aria-label="Dismiss notification" onClick={() => setNotice('')}><X size={14} /></button></div>}
     <nav className="workspace-nav" aria-label="Workspace navigation">
-      {([{ id: 'map', label: 'Map', icon: MapIcon }, { id: 'records', label: 'Records', icon: List }, { id: 'insights', label: 'Insights', icon: Activity }, { id: 'compare', label: 'Compare', icon: Database }] as const).map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={workspaceView === id ? 'page' : undefined} onClick={() => changeWorkspaceView(id)}><Icon size={19} aria-hidden="true" /><span>{label}</span></button>)}
+      {([{ id: 'map', label: 'Map', icon: MapIcon }, { id: 'records', label: 'Records', icon: List }, { id: 'insights', label: 'Insights', icon: Activity }, { id: 'compare', label: 'Compare', icon: Database }, { id: 'michigan', label: 'Michigan', icon: MapIcon }] as const).map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={workspaceView === id ? 'page' : undefined} onClick={() => changeWorkspaceView(id)}><Icon size={19} aria-hidden="true" /><span>{label}</span></button>)}
     </nav>
     <aside ref={filtersRef} className="sidebar shared-filter-popup" id="data-filters" popover="auto" role="dialog" aria-labelledby="shared-filter-title">
       <div className="side-heading shared-filter-heading"><div><span id="shared-filter-title">{comparisonMode ? 'Map settings' : 'Filter your data'}</span><small>Changes update the map, insights, and records</small></div><button type="button" popoverTarget="data-filters" popoverTargetAction="hide" aria-label="Close filters"><X size={18} /></button></div>
       <div className="filter-body">{comparisonMode ? <section className="filter-section comparison-sidebar"><div className="section-label">CJIC COMPARISON</div><p>Choose two cohorts in the Compare panel. Each cohort has its own place, year, offense and victim-race filters.</p><p>Counts include every matching crime and victim row in the downloaded snapshot. Agency records are separate from this comparison.</p><label className="field-label focus-label" htmlFor="compare-focus">Map focus</label><select id="compare-focus" value={regionalFocus} onChange={(event) => setRegionalFocus(event.target.value as RegionalFocus)}><option value="both">Oakland + Macomb</option><option value="oakland">Oakland County</option><option value="macomb">Macomb County</option></select><p className="field-note">Snapshot: 2021 through June 30, 2026. Map colors show reporting areas; locations within them are unknown.</p><a className="small-link" href={CJIC_SOURCE} target="_blank" rel="noreferrer">Michigan CJIC source <ArrowUpRight size={13} /></a></section> : <>
       <section className="filter-section"><label className="section-label" htmlFor="period">Time period</label><select id="period" aria-label="Reporting period" value={period} onChange={(event) => setPeriod(event.target.value)}>
         <option value="all">All available years</option><option value="24h">Past 24 hours</option><option value="7d">Past 7 days</option><option value="30d">Past 30 days</option><optgroup label="By year">{years.map((year) => <option value={year} key={year} disabled={!yearAvailable(year)}>{year}{yearAvailable(year) ? '' : ' — unavailable'}</option>)}</optgroup>
-      </select><details className="period-notes"><summary>Source coverage notes</summary><div>{hasCJIC && <p className="field-note">CJIC snapshot: 2021 through June 30, 2026. CJIC records are grouped by year. Choose a year or all available years to include them.</p>}{sources.includes('clemis') && <p className="field-note">The live CLEMIS layer currently contains 2026 records and zero 2025 records. Earlier years are disabled when no other selected source covers them.</p>}{sources.includes('news') && <p className="field-note">News combines {newsFile?.cases.length.toLocaleString() || 0} individually reviewed incidents with {newsFile?.articles.length.toLocaleString() || 0} current official publisher-feed articles across crime categories. Reviewed cases use incident dates; feed articles use publication times and are not claimed as verified incidents. RSS cannot provide a complete historical archive.</p>}</div></details></section>
+      </select></section>
 
-      <section className="filter-section"><label className="section-label" htmlFor="category">Offense</label><select id="category" aria-label="Crime category" value={category} onChange={(event) => setCategory(event.target.value)}><option value="">All categories</option><option value="standard:Homicide">Homicide / murder</option><optgroup label="Other standardized categories">{STANDARD_OFFENSES.filter((entry) => entry.id !== 'Homicide').map((entry) => <option value={`standard:${entry.id}`} key={entry.id}>{entry.id}</option>)}</optgroup><optgroup label="Original source labels">{categories.map((name) => <option value={name} key={name}>{name}</option>)}</optgroup></select></section>
+      <section className="filter-section"><span className="section-label">Offense</span><details className="offense-selector"><summary aria-label="Crime categories">{!category ? 'All categories' : selectedCategories(category).length === 1 ? standardCategoryName(category) || category : selectedCategories(category).length + ' categories selected'}<ChevronDown size={16} aria-hidden="true" /></summary><div className="offense-options">
+        <label><input type="checkbox" checked={!category} onChange={() => setCategory('')} />All categories</label>
+        {STANDARD_OFFENSES.map((entry) => {
+          const value = 'standard:' + entry.id;
+          return <label key={value}><input type="checkbox" checked={selectedCategories(category).includes(value)} onChange={(event) => setCategory(encodeCategories(event.target.checked ? [...selectedCategories(category), value] : selectedCategories(category).filter((item) => item !== value)))} />{entry.id === 'Homicide' ? 'Homicide / murder' : entry.id}</label>;
+        })}
+        <div className="offense-options-heading">Original source labels</div>
+        {categories.map((value) => <label key={value}><input type="checkbox" checked={selectedCategories(category).includes(value)} onChange={(event) => setCategory(encodeCategories(event.target.checked ? [...selectedCategories(category), value] : selectedCategories(category).filter((item) => item !== value)))} />{value}</label>)}
+      </div></details></section>
 
       <section className="filter-section data-source-section"><div className="section-label">Data sources</div><p className="field-note section-intro">Choose one or more sources to explore.</p>
         <fieldset className="checkbox-group data-source-group"><legend className="sr-only">Data sources</legend><SelectAll label="All data sources" checked={sources.length === DATA_SOURCES.length} mixed={sources.length > 0 && sources.length < DATA_SOURCES.length} onChange={() => changeSources(sources.length === DATA_SOURCES.length ? [] : DATA_SOURCES.map((entry) => entry.id))} />
@@ -468,7 +482,7 @@ export default function Home() {
             {localNewsOpen && <div className="source-disclosure-body" id="local-news-sources">{DATA_SOURCES.filter((entry) => entry.id === 'news').map((entry) => <label className="source-option" key={entry.id}><input type="checkbox" checked={sources.includes(entry.id)} onChange={() => toggleSource(entry.id)} /><span className="source-option-body"><strong><i style={{ background: entry.color }} />{entry.label}</strong><small>{entry.coverage}</small>{sources.includes(entry.id) && <small className="source-status">{sourceStatus(entry.id)}</small>}</span></label>)}</div>}
           </div>
         </fieldset>
-        <label className="field-label focus-label" htmlFor="regional-focus">Map focus</label><select id="regional-focus" value={regionalFocus} disabled={isDetroitOnly} onChange={(event) => setRegionalFocus(event.target.value as RegionalFocus)}><option value="both">Full selected coverage</option><option value="oakland">Oakland County</option><option value="macomb">Macomb County</option></select>
+        <label className="field-label focus-label" htmlFor="regional-focus">Map focus</label><select id="regional-focus" value={regionalFocus} disabled={isDetroitOnly} onChange={(event) => setRegionalFocus(event.target.value as RegionalFocus)}><option value="both">Metro Detroit</option><option value="michigan">All Michigan</option><option value="oakland">Oakland County</option><option value="macomb">Macomb County</option></select>
       </section>
 
       <details className="filter-section race-filters"><summary>Victim race</summary><div className="filter-disclosure-content"><p className="field-note">{hasCJIC ? 'Filters reported victim race in CJIC data. Other sources have no race field.' : 'Select a CJIC data source to filter reported victim race.'}</p><fieldset className="checkbox-group" disabled={!hasCJIC || !manifest}><legend className="field-label">Reported victim race</legend>
@@ -489,9 +503,27 @@ export default function Home() {
     </aside>
 
     <main className="main" id="main-workspace" tabIndex={-1}>
-      <div className="workspace-heading"><div><span className="workspace-eyebrow">METRO DETROIT CRIME ATLAS</span><h1>{workspaceTitle}</h1><p>{workspaceDescription}</p></div><div className="workspace-heading-actions">{comparisonMode && <button type="button" className="secondary-button comparison-map-switch" onClick={() => showWorkspace(workspaceView === 'map' ? 'compare' : 'map')}><MapIcon size={16} />{workspaceView === 'map' ? 'Back to comparison' : 'View comparison map'}</button>}<button type="button" className="secondary-button share-workspace" onClick={copyViewLink}><Link2 size={16} />Share view</button></div></div>
+      <div className="workspace-heading"><div>{comparisonMode && <button type="button" className="comparison-exit" onClick={() => changeWorkspaceView(previousWorkspace.current)}><ArrowLeft size={16} aria-hidden="true" />Exit comparison</button>}<span className="workspace-eyebrow">METRO DETROIT CRIME ATLAS</span><h1>{workspaceTitle}</h1><p>{workspaceDescription}</p></div><div className="workspace-heading-actions">{comparisonMode && <button type="button" className="secondary-button comparison-map-switch" onClick={() => showWorkspace(workspaceView === 'map' ? 'compare' : 'map')}><MapIcon size={16} />{workspaceView === 'map' ? 'Back to comparison' : 'View comparison map'}</button>}<button type="button" className="secondary-button share-workspace" onClick={copyViewLink}><Link2 size={16} />Share view</button></div></div>
+      {workspaceView === 'michigan' && <section className="statewide-dashboard" aria-label="Michigan State Police statewide data">
+        <div className="statewide-source-note"><p>Choose <strong>Live Data</strong> in the MSP dashboard for the latest preliminary statewide release. MSP refreshes it nightly and publishes new incident quarters quarterly.</p><p>The current Live release covers January 2021 through September 2026. These controls apply to the statewide dashboard.</p><a href={CJIC_SOURCE} target="_blank" rel="noreferrer">Open MSP dashboard<ExternalLink size={14} /></a></div>
+        <StatewideDashboard />
+      </section>}
       {!comparisonMode && <div className="explore-toolbar"><label className="workspace-search"><Search size={19} aria-hidden="true" /><span className="sr-only">Search all source records</span><input type="search" placeholder="Search a place, offense, or record…" value={search} onChange={(event) => setSearch(event.target.value)} />{search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')}><X size={17} /></button>}</label><button type="button" className="toolbar-filter-button" popoverTarget="data-filters" aria-haspopup="dialog"><Filter size={17} /><span>Filters</span>{activeFilterCount > 0 && <b>{activeFilterCount}</b>}</button></div>}
-      {!comparisonMode && <div className="active-filter-bar" aria-label="Current filters"><button type="button" className="filter-chip" popoverTarget="data-filters"><Database size={14} />{sources.length === 1 ? DATA_SOURCES.find((entry) => entry.id === sources[0])?.shortLabel : `${sources.length} sources`}<ChevronDown size={14} /></button><button type="button" className="filter-chip" popoverTarget="data-filters">{periodLabel}<ChevronDown size={14} /></button>{category && <button type="button" className="filter-chip removable" onClick={() => setCategory('')} aria-label={`Clear offense filter: ${standardCategoryName(category) || category}`}>{standardCategoryName(category) || category}<X size={13} /></button>}{races.length > 0 && <button type="button" className="filter-chip removable" aria-label="Clear victim race filter" onClick={() => setRaces([])}>Victim race<X size={13} /></button>}{recordFilter && <button type="button" className="filter-chip removable" aria-label={`Clear record filter: ${recordFilter}`} onClick={() => setRecordFilter('')}>{recordFilter}<X size={13} /></button>}{activeFilterCount > 0 && <button type="button" className="clear-filters" onClick={() => applyView(DEFAULT_VIEW as FilterView)}>Reset all</button>}<span className="results-summary" role="status">{loading ? 'Updating records…' : `${total.toLocaleString()} matching source entries`}</span></div>}
+      {!comparisonMode && <div className="active-filter-bar" aria-label="Current filters"><button type="button" className="filter-chip" popoverTarget="data-filters"><Database size={14} />{sources.length === 1 ? DATA_SOURCES.find((entry) => entry.id === sources[0])?.shortLabel : `${sources.length} sources`}<ChevronDown size={14} /></button><button type="button" className="filter-chip" popoverTarget="data-filters">{periodLabel}<ChevronDown size={14} /></button>{selectedCategories(category).map((offense) => <button key={offense} type="button" className="filter-chip removable" onClick={() => setCategory(encodeCategories(selectedCategories(category).filter((item) => item !== offense)))} aria-label={`Clear offense filter: ${standardCategoryName(offense) || offense}`}>{standardCategoryName(offense) || offense}<X size={13} /></button>)}{races.length > 0 && <button type="button" className="filter-chip removable" aria-label="Clear victim race filter" onClick={() => setRaces([])}>Victim race<X size={13} /></button>}{recordFilter && <button type="button" className="filter-chip removable" aria-label={`Clear record filter: ${recordFilter}`} onClick={() => setRecordFilter('')}>{recordFilter}<X size={13} /></button>}{activeFilterCount > 0 && <button type="button" className="clear-filters" onClick={() => applyView(DEFAULT_VIEW as FilterView)}>Reset all</button>}<span className="results-summary" role="status">{loading ? 'Updating records…' : `${total.toLocaleString()} matching source entries`}</span></div>}
+      {!comparisonMode && workspaceView === 'map' && debouncedSearch.trim() && (
+        <div className="map-search-results" aria-live="polite">
+          {incidents.length > 0 ? (
+            <button type="button" className="secondary-button" onClick={() => showWorkspace('records')}>
+              <List size={16} />View matching records ({incidents.length.toLocaleString()})
+            </button>
+          ) : loading ? 'Searching selected sources…' : errors.length ? 'Search results may be incomplete.' : (
+            <>
+              <span>No matches for “{debouncedSearch}” with these filters.</span>
+              {period !== 'all' && <button type="button" className="secondary-button" onClick={() => setPeriod('all')}>Search all years</button>}
+            </>
+          )}
+        </div>
+      )}
       {!comparisonMode && errors.length > 0 && <div className="source-status-banner" role="status"><details><summary><ShieldAlert size={16} />Some source data is unavailable</summary><div>{errors.map((error) => <p key={error}>{error}</p>)}</div></details><button type="button" aria-label="Retry unavailable sources" onClick={() => setRefresh((value) => value + 1)}><RefreshCw size={16} /></button></div>}
         {!comparisonMode && cjicOutsidePeriod && <div className="period-coverage-note">
           <p role="status">Michigan CJIC records are grouped by year. The current date range excludes them.</p>

@@ -1,3 +1,4 @@
+import { selectedCategories } from '../../public/category-filter.mjs';
 export const STANDARD_OFFENSES = [
   { id: 'Homicide', terms: ['HOMICIDE', 'MURDER', 'MANSLAUGHTER'] },
   { id: 'Sexual offense', terms: ['RAPE', 'SEXUAL', 'SEX OFFENSE'] },
@@ -67,6 +68,7 @@ export function standardCategoryTerms(category) {
 
 /** @param {string} category */
 export function isHomicideCategory(category) {
+  if (category.startsWith('multi:')) return selectedCategories(category).some((item) => !item.startsWith('multi:') && isHomicideCategory(item));
   const name = standardCategoryName(category);
   return name === 'Homicide' || (!name && standardizeOffense(category) === 'Homicide');
 }

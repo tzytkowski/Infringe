@@ -1,6 +1,159 @@
 {
-  "updatedAt": "2026-10-03T19:09:20.647Z",
+  "updatedAt": "2026-12-12T03:39:19.197Z",
   "leads": [
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/crime/detroit-man-charged-with-murder-after-fatal-stabbing-of-stepmother-injuring-father-and-brother",
+      "title": "Detroit man charged with murder after fatal stabbing of stepmother, injuring father and brother",
+      "category": "Homicide",
+      "publishedAt": "2026-12-11T22:28:09.000Z",
+      "firstSeenAt": "2026-12-12T03:39:14.288Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WDIV",
+      "url": "https://www.clickondetroit.com/news/local/2026/12/11/macomb-county-man-convicted-of-second-degree-murder-in-fatal-stabbing",
+      "title": "Macomb County man convicted of second-degree murder in fatal stabbing",
+      "category": "Homicide",
+      "publishedAt": "2026-12-11T21:21:31.000Z",
+      "firstSeenAt": "2026-12-12T03:39:19.179Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WDIV",
+      "url": "https://www.clickondetroit.com/news/local/2026/12/11/detroit-man-accused-of-killing-stepmother-injuring-father-and-9-year-old-half-brother-in-stabbing",
+      "title": "Detroit man accused of killing stepmother, injuring father and 9-year-old half-brother in stabbing",
+      "category": "Other",
+      "publishedAt": "2026-12-11T20:55:00.000Z",
+      "firstSeenAt": "2026-12-12T03:39:19.179Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WDIV",
+      "url": "https://www.clickondetroit.com/news/local/2026/12/11/suspect-accused-in-facebook-marketplace-louis-vuitton-theft-turns-himself-in",
+      "title": "Suspect accused in Facebook Marketplace Louis Vuitton theft turns himself in",
+      "category": "Larceny / theft",
+      "publishedAt": "2026-12-11T19:43:01.000Z",
+      "firstSeenAt": "2026-12-12T03:39:19.179Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WDIV",
+      "url": "https://www.clickondetroit.com/news/local/2026/12/11/fatal-apartment-fire-prompts-investigation-in-downtown-detroit",
+      "title": "Fatal apartment fire prompts investigation in downtown Detroit",
+      "category": "Arson",
+      "publishedAt": "2026-12-11T12:16:36.000Z",
+      "firstSeenAt": "2026-12-12T03:39:19.179Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/woman-killed-child-critical-after-detroit-stabbing-suspect-is-victims-stepson",
+      "title": "Woman killed, child critical after Detroit stabbing; suspect is victim's stepson",
+      "category": "Homicide",
+      "publishedAt": "2026-12-09T22:05:22.000Z",
+      "firstSeenAt": "2026-12-12T03:39:14.288Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/1-dead-1-hurt-in-southfield-freeway-shooting-raising-safety-concerns-for-drivers",
+      "title": "1 dead, 1 hurt in Southfield Freeway shooting, raising safety concerns for drivers",
+      "category": "Homicide",
+      "publishedAt": "2026-12-07T22:19:37.000Z",
+      "firstSeenAt": "2026-12-12T03:39:14.288Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/detroit-leaders-urge-gun-owners-to-secure-firearms-following-child-shootings-in-the-city",
+      "title": "Detroit leaders urge gun owners to secure firearms following child shootings in the city",
+      "category": "Weapons offense",
+      "publishedAt": "2026-12-02T22:34:10.000Z",
+      "firstSeenAt": "2026-12-12T03:39:14.288Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/detroit-family-pleads-for-justice-after-arson-kills-7-year-old-boy-leaves-mother-in-coma",
+      "title": "Detroit family pleads for justice after arson kills 7-year-old boy, leaves mother in coma",
+      "category": "Homicide",
+      "publishedAt": "2026-12-02T22:12:02.000Z",
+      "firstSeenAt": "2026-12-12T03:39:14.288Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/we-dont-ever-move-on-oxford-remembers-4-students-killed-5-years-ago",
+      "title": "‘We don’t ever move on’: Oxford remembers 4 students killed 5 years ago",
+      "category": "Homicide",
+      "publishedAt": "2026-12-01T03:34:53.000Z",
+      "firstSeenAt": "2026-12-12T03:39:14.829Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/wayne-county-deputies-exchange-gunfire-with-shooting-suspect",
+      "title": "Wayne County deputies exchange gunfire with shooting suspect",
+      "category": "Weapons offense",
+      "publishedAt": "2026-12-01T03:18:39.000Z",
+      "firstSeenAt": "2026-12-12T03:39:14.710Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/ferndale-man-charged-with-2nd-degree-murder-in-killing-of-man-in-birmingham-sneaker-store",
+      "title": "Ferndale man charged with 2nd-degree murder in killing of man in Birmingham sneaker store",
+      "category": "Homicide",
+      "publishedAt": "2026-11-30T20:05:48.000Z",
+      "firstSeenAt": "2026-12-12T03:39:14.829Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/five-years-after-oxford-shooting-families-turn-grief-into-fight-for-change",
+      "title": "Five years after Oxford shooting, families turn grief into fight for change",
+      "category": "Weapons offense",
+      "publishedAt": "2026-11-30T14:12:39.000Z",
+      "firstSeenAt": "2026-12-12T03:39:14.829Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/police-investigation-closes-n-old-woodward-in-birmingham",
+      "title": "Inkster man shot and killed during altercation on Old Woodward in Birmingham; suspect in custody",
+      "category": "Homicide",
+      "publishedAt": "2026-11-27T16:57:41.000Z",
+      "firstSeenAt": "2026-12-12T03:39:14.829Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/3-carjacking-suspects-arrested-after-police-chase-ends-with-car-crashing-into-royal-oak-home",
+      "title": "3 carjacking suspects arrested after police chase ends with car crashing into Royal Oak home",
+      "category": "Robbery / carjacking",
+      "publishedAt": "2026-11-17T16:57:56.000Z",
+      "firstSeenAt": "2026-12-12T03:39:14.829Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/2-people-found-dead-inside-roseville-home-man-detained-as-police-investigate-early-morning-shooting",
+      "title": "2 people found dead inside Roseville home; man detained as police investigate early morning shooting",
+      "category": "Homicide",
+      "publishedAt": "2026-11-15T16:33:54.000Z",
+      "firstSeenAt": "2026-12-12T03:39:15.200Z",
+      "status": "new"
+    },
+    {
+      "outlet": "WXYZ",
+      "url": "https://www.wxyz.com/news/suspect-in-custody-in-homicide-of-man-in-sterling-heights",
+      "title": "Suspect in custody in homicide of man in Sterling Heights",
+      "category": "Homicide",
+      "publishedAt": "2026-10-16T19:08:58.000Z",
+      "firstSeenAt": "2026-12-12T03:39:15.200Z",
+      "status": "new"
+    },
     {
       "outlet": "WDIV",
       "url": "https://www.clickondetroit.com/news/local/2026/10/03/a-child-brought-a-loaded-gun-to-a-canton-daycare-center-now-the-parents-are-facing-charges",
@@ -32,7 +185,7 @@
       "outlet": "WDIV",
       "url": "https://www.clickondetroit.com/news/local/2026/10/02/lost-cell-phone-prompted-triple-fatal-mass-shooting-in-detroit-prosecutor-says",
       "title": "Lost cell phone prompted triple fatal mass shooting in Detroit, prosecutor says",
-      "category": "Homicide",
+      "category": "Weapons offense",
       "publishedAt": "2026-10-02T17:04:27.000Z",
       "firstSeenAt": "2026-10-03T19:03:14.382Z",
       "status": "new"
@@ -225,15 +378,6 @@
       "status": "reviewed",
       "caseId": "2026-09-20-jaquoya-wix-detroit",
       "category": "Homicide"
-    },
-    {
-      "outlet": "WXYZ",
-      "url": "https://www.wxyz.com/news/region/oakland-county/a-timeline-of-the-oakland-county-child-killer-investigation",
-      "title": "A timeline of the Oakland County Child Killer investigation",
-      "category": "Homicide",
-      "publishedAt": "2026-09-22T11:56:44.000Z",
-      "firstSeenAt": "2026-10-03T19:09:17.236Z",
-      "status": "new"
     },
     {
       "outlet": "WXYZ",

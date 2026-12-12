@@ -11,20 +11,21 @@ export type CJICSource = 'cjic-crime' | 'cjic-victim';
 export type CrimeSource = RemoteSource | CJICSource | 'news';
 export const DATA_SOURCES: { id: CrimeSource; label: string; shortLabel: string; coverage: string; color: string; url: string }[] = [
   { id: 'news', label: 'Local news reports', shortLabel: 'NEWS', coverage: 'WXYZ + WDIV / reviewed incidents + RSS articles', color: '#ed8f77', url: 'https://www.wxyz.com/about-us/rss' },
-  { id: 'clemis', label: 'CLEMIS offenses', shortLabel: 'CLEMIS', coverage: 'Oakland + Macomb / 2026 onward', color: '#f4ba63', url: CLEMIS_SOURCE },
+  { id: 'clemis', label: 'CLEMIS offenses', shortLabel: 'CLEMIS', coverage: 'Participating Michigan agencies / 2026 onward', color: '#f4ba63', url: CLEMIS_SOURCE },
   { id: 'detroit', label: 'Detroit Police', shortLabel: 'DPD', coverage: 'Detroit / December 2016 onward', color: '#fb6b6b', url: DETROIT_SOURCE },
   { id: 'cjic-crime', label: 'CJIC crime', shortLabel: 'CJIC CRIME', coverage: 'Oakland + Macomb / 2021-2026', color: '#79cfad', url: CJIC_SOURCE },
   { id: 'cjic-victim', label: 'CJIC victims', shortLabel: 'CJIC VICTIM', coverage: 'Oakland + Macomb / 2021-2026', color: '#b7a0ee', url: CJIC_SOURCE },
 ];
 export function isCJIC(source: CrimeSource): source is CJICSource { return source === 'cjic-crime' || source === 'cjic-victim'; }
 export function isRemoteSource(source: CrimeSource): source is RemoteSource { return source === 'detroit' || source === 'clemis'; }
-export type RegionalFocus = 'both' | 'oakland' | 'macomb';
+export type RegionalFocus = 'both' | 'oakland' | 'macomb' | 'michigan';
 
 // The map extents include a little space around both counties. Incident queries
 // use the county polygons below, which never imply complete agency coverage.
 export const REGIONAL_BOUNDS: [number, number, number, number] = [-83.71, 42.41, -82.68, 42.92];
 export const REGIONAL_FOCUS_BOUNDS: Record<RegionalFocus, [number, number, number, number]> = {
   both: REGIONAL_BOUNDS,
+  michigan: [-90.5, 41.6, -82.1, 48.4],
   oakland: [-83.71, 42.41, -83.06, 42.91],
   macomb: [-83.13, 42.43, -82.68, 42.92],
 };

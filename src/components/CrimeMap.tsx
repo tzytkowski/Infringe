@@ -25,14 +25,14 @@ type Props = {
 const DETROIT_BOUNDS: [number, number, number, number] = [-83.35, 42.21, -82.88, 42.49];
 const COMBINED_BOUNDS: [number, number, number, number] = [-83.71, 42.21, -82.68, 42.92];
 
-function fitBoundsOneLevelCloser(instance: maplibregl.Map, bounds: [number, number, number, number], padding: number, duration: number, milesNorth = -2, milesEast = 5) {
+function fitBoundsOneLevelCloser(instance: maplibregl.Map, bounds: [number, number, number, number], padding: number, duration: number, milesNorth = -2, milesEast = 5, zoomOffset = 1) {
   const camera = instance.cameraForBounds(bounds, { padding });
   if (!camera?.center) { instance.fitBounds(bounds, { padding, duration }); return; }
   const center = maplibregl.LngLat.convert(camera.center);
   // One degree of longitude narrows with latitude; regional views retain the tuned east/south offset.
   const longitudeOffset = milesEast / (69.172 * Math.cos(center.lat * Math.PI / 180));
   const latitudeOffset = milesNorth / 69.172;
-  instance.easeTo({ center: [center.lng + longitudeOffset, center.lat + latitudeOffset], zoom: Math.min((camera.zoom ?? instance.getZoom()) + 1, 17), bearing: camera.bearing, duration });
+  instance.easeTo({ center: [center.lng + longitudeOffset, center.lat + latitudeOffset], zoom: Math.min((camera.zoom ?? instance.getZoom()) + zoomOffset, 17), bearing: camera.bearing, duration });
 }
 
 export default function CrimeMap({ incidents, selectedId, recordFocusSignal, selectedAreaKey, onSelect, resetSignal, locateSignal, sources, areas, onSelectArea, regionalFocus, metric, comparison }: Props) {
@@ -64,10 +64,8 @@ export default function CrimeMap({ incidents, selectedId, recordFocusSignal, sel
   const bounds = detroitOnly ? DETROIT_BOUNDS
     : (sources.includes('clemis') || sources.includes('detroit') || sources.includes('news')) && regionalFocus === 'both' ? COMBINED_BOUNDS : REGIONAL_FOCUS_BOUNDS[regionalFocus];
   const boundsKey = bounds.join(',');
-  // Detroit used the shared two-mile-south offset. A three-mile-north offset moves
-  // that existing camera five miles north without changing the other presets.
-  const centerNorthMiles = detroitOnly ? 3 : -2;
-  const centerEastMiles = detroitOnly ? 3 : 5;
+  const centerNorthMiles = detroitOnly ? 3 : 0;
+  const centerEastMiles = detroitOnly ? 3 : 0;
   const comparisonBounds = comparison && areas.length ? areas.reduce<[number, number, number, number]>((result, area) => [
     Math.min(result[0], area.bounds[0]), Math.min(result[1], area.bounds[1]), Math.max(result[2], area.bounds[2]), Math.max(result[3], area.bounds[3]),
   ], [Infinity, Infinity, -Infinity, -Infinity]) : null;
@@ -124,13 +122,22 @@ export default function CrimeMap({ incidents, selectedId, recordFocusSignal, sel
     });
     instance.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     instance.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+    const collapseInitialAttribution = () => {
+      const credits = instance.getContainer().querySelector<HTMLDetailsElement>('details.maplibregl-ctrl-attrib.maplibregl-compact');
+      if (!credits) return;
+      credits.open = false;
+      credits.classList.remove('maplibregl-compact-show');
+      instance.off('render', collapseInitialAttribution);
+    };
+    instance.on('render', collapseInitialAttribution);
+    collapseInitialAttribution();
     const resizeObserver = new ResizeObserver(() => {
       // Preserve the selected location when changing views or rotating a phone.
       instance.resize();
     });
     resizeObserver.observe(container.current);
     instance.on('style.load', () => {
-      fitBoundsOneLevelCloser(instance, bounds, 28, 0, centerNorthMiles, centerEastMiles);
+      fitBoundsOneLevelCloser(instance, bounds, 28, 0, centerNorthMiles, centerEastMiles, detroitOnly ? 1 : 0);
       instance.addSource('cjic-areas', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       instance.addLayer({
         id: 'cjic-area-heat', type: 'fill', source: 'cjic-areas',
